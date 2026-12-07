@@ -66,6 +66,9 @@ else
                                            @bind="aperte"
                                            @bind:after="CaricaDashboard" />
                                 </div>
+                                <div>
+                                    <input type="text" @bind="searchBy" @bind:after="CaricaDashboard" placeholder="Cerca per..."/>
+                                </div>
 
                                 <TabellaSegnalazioni Segnalazioni="segnalazioni" OnDataChange="CaricaDashboard"/>
                             </div>
@@ -100,6 +103,7 @@ else
     private bool attive = false;
     private bool aperte = false;
     private bool isLoading = true;
+    private string? searchBy;
     private bool segnalazioneInviata;
     private bool hasFailed;
     public bool Nuova;
@@ -131,6 +135,11 @@ else
 
             //creare uno string builder programmatico e togliere sta merdaccia hardcoded così se le url query crescono sto schifo non cresce
             var uriSegnalazioni = uri+"/segnalazioni?dash=true"+(!aperte?"&aperte=true":"")+(attive?"&attive=true":"");
+            if (!String.IsNullOrEmpty(searchBy) && !String.IsNullOrWhiteSpace(searchBy))
+            {
+                uriSegnalazioni += $"&searchBy={searchBy}";
+            }
+            Log.Debug(uriSegnalazioni);
             //creare uno string builder programmatico e togliere sta merdaccia hardcoded così se le url query crescono sto schifo non cresce
 
             using var segnalazioniResponse = await AuthedHttp.SendAsync(

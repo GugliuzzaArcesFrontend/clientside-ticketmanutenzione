@@ -13,4 +13,5 @@ public class AzioneDashDto
     public DateOnly? DataChiusura { get; set; }
     public int IdStato { get; set; }
     public string DescrizioneSegnalazione { get; set; } = string.Empty;
+    public string LuogoSegnalazione { get; set; } = string.Empty;
 }

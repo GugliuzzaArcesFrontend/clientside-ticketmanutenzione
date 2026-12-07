@@ -10,75 +10,83 @@
                 @if (!elaborazione && azione is not null)
                 {
                     <EditForm EditContext="@context"
-                        OnValidSubmit="()=>PutAzione()"
-                        class="d-flex flex-column justify-content-between"
+                    OnValidSubmit="()=>PutAzione()"
+                    class="d-flex flex-column justify-content-between"
                     >
                         <div>
                             <p class="d-inline">Data di apertura:</p> <p class="d-inline float-end">@azione.DataAzione</p>
                         </div>                        
-                        @if (azione.DataChiusura is not null && azione.DataModifica is not null)
+                        @if (azione.DataChiusura is not null || azione.DataModifica is not null)
                         {
-                            <p class="d-inline">Data ultima modifica:</p><p class="d-inline float-end">@(azione.DataModifica)</p>
+                            <div>
+                                <p class="d-inline">Data ultima modifica:</p><p class="d-inline float-end">@(azione.DataModifica??azione.DataChiusura)</p>
+                            </div>
                         }
-                        <p>Nome azione:</p><p>@azione.NomeAzione</p>
+                        <div>
+
+                        <p class="d-inline">Nome azione:</p><p class="d-inline float-end">@azione.NomeAzione</p>
+                        </div>
                         @* <p>Descrizione: @azione.Descrizione</p> *@
-                        <div class="d-flex flex-row justify-content-between m-2">
-                            <label for="descrizione">Descrizione</label>
-                            <InputText id="descrizione" @bind-Value="azione.Descrizione" />
+                        <div class="d-flex flex-row justify-content-between">
+                            <label class="col-3" for="descrizione">Descrizione</label>
+                            <InputTextArea class="col-7" id="descrizione" @bind-Value="azione.Descrizione" rows="6"/>
                         </div>
 
-                        <p>Stato: @(
-                            azione.IdStato switch
+                        <p>Stato: @(azione.IdStato switch
                             {
-                                1=>"Ricevuta",
-                                2=>"Accolta",
-                                3=>"Respinta",
-                                4=>"Elaborazione",
-                                _=>"Chiusa"
-                            }
-                        )</p>
+                                1 => "Ricevuta",
+                                2 => "Accolta",
+                                3 => "Respinta",
+                                4 => "Elaborazione",
+                                _ => "Chiusa"
+                            })
+                        </p>
                         @* implementare logica ed interfaccia per fetchare, aggiungere, eliminare manutentori*@
                     </EditForm>
 
-                    <div class="d-flex flex-row mt-auto justify-content-between">
-                        <CustomButtonSm 
-                            type="submit" 
-                            Classes="btn-primary"
-                        >
-                            Salva e invia a manutentori
-                        </CustomButtonSm>
+                    <div class="d-flex flex-column mt-auto">
+                        <div class="d-flex flex-row justify-content-between" >
+                            <CustomButtonSm @onclick="()=>PutAzione()"
+                            Classes="col-5 btn-primary"
+                            >
+                                Salva e invia a manutentori
+                            </CustomButtonSm>
 
-                        <CustomButtonSm 
-                            @onclick="()=>PutAzione(delete:true)" 
-                            Classes="btn-danger"
-                        >
-                            Elimina
-                        </CustomButtonSm>
-                        
-                        <CustomButtonSm 
-                            @onclick="()=>PutAzione(conclude:true)" 
-                            Classes="btn-success"
-                        >
-                            Segna come terminata
-                        </CustomButtonSm>
-                        
-                        <CustomButtonSm 
+                            <CustomButtonSm @onclick="() => PutAzione(conclude: true)"
+                            Classes="col-5 btn-success">
+                                Segna come terminata
+                            </CustomButtonSm>
+                        </div>
+                        <br />
+
+                        <div class="d-flex flex-row justify-content-between">
+                            <div class="col-5"></div>
+                            <div class="col-5 d-flex flex-row justify-content-between">
+
+                            <CustomButtonSm @onclick="() => PutAzione(delete: true)"
+                            Classes="col-5 btn-danger">
+                                Elimina
+                            </CustomButtonSm>
+
+                            <CustomButtonSm 
                             @onclick="Chiudi" 
-                            Classes="btn-danger"
-                        >
-                            Chiudi
-                        </CustomButtonSm>
+                            Classes="col-5 btn-danger"
+                            >
+                                Chiudi
+                            </CustomButtonSm>
+                            </div>
+                        </div>
                     </div>
                 }
                 else if (elaborazione)
                 {
-                    <p class="text-info"></p>
+                    <p class="text-info">Caricamento in corso</p>
                 }
-                else 
+                else
                 {
                     @* logica, bottone e messaggio per ricarica*@
                 }
-            }
+        }
             else
             {
                 @if (!elaborazione && azione is not null)
@@ -86,7 +94,6 @@
                     <EditForm Model="@dto"
                               OnValidSubmit="PostAzione"
                               class="d-flex flex-column justify-content-">
-
                         <DataAnnotationsValidator />
                         <ValidationSummary />
 
@@ -97,7 +104,7 @@
                     
                         <div class="d-flex flex-row justify-content-between m-2">
                             <label for="descrizione">Descrizione</label>
-                            <InputText id="descrizione" @bind-Value="dto.Descrizione" />
+                            <InputTextArea id="descrizione" @bind-Value="dto.Descrizione" rows="6" />
                         </div>
                     
                         @* 
@@ -225,7 +232,6 @@
                 using var response = await AuthedHttp.SendAsync(
                     client, HttpMethod.Post, uri, dto
                 );
-                // var idAzioneCreata = await response.Content.ReadFromJsonAsync<IdDto>();
                 var azioneRisposta = await response.Content.ReadFromJsonAsync<Azione>();
                 if (azioneRisposta is null) throw new Exception("Errore nella risposta api");
 
@@ -263,7 +269,7 @@
         }
     }
 
-    private async Task PutAzione(bool delete=false, bool conclude=false) //firma vuota, deve utilizzare 2yBind del form model per conoscere IdAzione
+    private async Task PutAzione(bool delete=false, bool conclude=false) //firma senza IdAzione, deve utilizzare 2yBind del form model per conoscere IdAzione
     {
         try
         {
@@ -276,7 +282,7 @@
                 var uri = $"utenze/{uId}/azioni/{azione.Id}";
                 elaborazione = true;
                 azione.DataModifica = today;
-                if (!delete&&!conclude)
+                if (delete==false&&conclude==false)
                 {
                     if (!editFlag)
                     {
