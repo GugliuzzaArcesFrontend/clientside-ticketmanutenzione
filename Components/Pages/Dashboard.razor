@@ -52,32 +52,37 @@ else
             @if (segnalazioni is not null && !hasFailed)
             {
                 <ScrollArticle>
-                    <Main>
+                    <MainBody>
                         <div class="d-flex flex-column flex-md-row">
                             <div class="col-12 col-md-6 col-lg-8 mt-2 ms-4 overflow-x-auto">
                                 <div>
                                     <label for="attive">Mostra solo segnalazioni con lavori in corso</label>
                                     <input type="checkbox" name="attive" id="attive"
                                            @bind="attive"
-                                           @bind:after="CaricaDashboard" />
+                                           @bind:after="FetchSegnalazioni" />
 
                                     <label for="attive">Mostra anche segnalazioni concluse</label>
                                     <input type="checkbox" name="aperte" id="aperte"
                                            @bind="aperte"
-                                           @bind:after="CaricaDashboard" />
-                                </div>
-                                <div>
-                                    <input type="text" @bind="searchBy" @bind:after="CaricaDashboard" placeholder="Cerca per..."/>
+                                           @bind:after="FetchSegnalazioni" />
                                 </div>
 
-                                <TabellaSegnalazioni Segnalazioni="segnalazioni" OnDataChange="CaricaDashboard"/>
+                                <div>
+                                    <input type="text" @bind="ticketSearchBy" @bind:after="FetchSegnalazioni" placeholder="Cerca per..."/>
+                                </div>
+
+                                <TabellaSegnalazioni Segnalazioni="segnalazioni" OnDataChange="FetchSegnalazioni"/>
                             </div>
 
                             <div class="col-12 col-md-6 col-lg-4 mt-2 ms-4">
-                                <TabellaAzioniRecenti Azioni="azioni" />
+                                <div>
+                                    <input type="text" @bind="actionSearchBy" @bind:after="FetchAzioni" placeholder="Cerca per..." />
+                                </div>
+
+                                <TabellaAzioniRecenti Azioni="azioni"  />
                             </div>
                         </div>
-                    </Main>
+                    </MainBody>
                 </ScrollArticle>
             }
             else if (!hasFailed && isLoading)
@@ -94,7 +99,10 @@ else
     [CascadingParameter]
     public UserSessionService? UserSession { get; set; } = default!;
 
-    private UtenzaDto? utenza;
+    private OutputUtenzaDto? utenza;
+    private string? userId;
+    private string? uri;
+    private HttpClient? client;
     private SegnalazioniOperatoreDto[]? segnalazioni;
     private AzioneDashDto[]? azioni;
     private RenderFragment[] Fragments = [];
@@ -103,47 +111,35 @@ else
     private bool attive = false;
     private bool aperte = false;
     private bool isLoading = true;
-    private string? searchBy;
+    private string? ticketSearchBy;
+    private string? actionSearchBy;
     private bool segnalazioneInviata;
     private bool hasFailed;
     public bool Nuova;
 
     protected override async Task OnInitializedAsync()
     {
+        userId = UserSession?.UserId;
+        uri = $"utenze/{userId}";
+        client = HttpClientFactory.CreateClient("api_test1");
         await CaricaDashboard();
     }
-    private async Task CaricaDashboard()
+    private async Task FetchSegnalazioni()
     {
         try
         {
-            var userId = UserSession?.UserId;
-            var uri = $"utenze/{userId}";
-            // if (string.IsNullOrWhiteSpace(userId))
-            //     throw new UnauthorizedAccessException("UserId non presente nei claims.");
 
-            var client = HttpClientFactory.CreateClient("api_test1");
-
-            // using var utenzaResponse = await AuthedHttp.SendAsync(
-            //     client,
-            //     HttpMethod.Get,
-            //     uri
-            // );
-            // Log.Debug("Utenza HTTP Status: {StatusCode}", utenzaResponse.StatusCode);
-            // utenzaResponse.EnsureSuccessStatusCode();
-
-            // utenza = await utenzaResponse.Content.ReadFromJsonAsync<UtenzaDto>();
-
-            //creare uno string builder programmatico e togliere sta merdaccia hardcoded così se le url query crescono sto schifo non cresce
-            var uriSegnalazioni = uri+"/segnalazioni?dash=true"+(!aperte?"&aperte=true":"")+(attive?"&attive=true":"");
-            if (!String.IsNullOrEmpty(searchBy) && !String.IsNullOrWhiteSpace(searchBy))
+            var uriSegnalazioni = uri + "/segnalazioni?dash=true" + (!aperte ? "&aperte=true" : "") + (attive ? "&attive=true" : "");
+            
+            if (!String.IsNullOrWhiteSpace(ticketSearchBy))
             {
-                uriSegnalazioni += $"&searchBy={searchBy}";
+                uriSegnalazioni += $"&searchBy={ticketSearchBy}";
             }
             Log.Debug(uriSegnalazioni);
             //creare uno string builder programmatico e togliere sta merdaccia hardcoded così se le url query crescono sto schifo non cresce
 
             using var segnalazioniResponse = await AuthedHttp.SendAsync(
-                client,
+                client!,
                 HttpMethod.Get,
                 uriSegnalazioni
             );
@@ -151,18 +147,73 @@ else
 
             segnalazioni = await segnalazioniResponse.Content
                 .ReadFromJsonAsync<SegnalazioniOperatoreDto[]>() ?? [];
+        }
+        catch (HttpRequestException ex)
+        {
+            hasFailed = true;
+            errorMessage = $"Errore durante il recupero dei dati: {ex.Message}";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            hasFailed = true;
+            errorMessage = "Accesso alla risorsa non autorizzato";
+        }
+        catch (Exception ex)
+        {
+            hasFailed = true;
+            errorMessage = "Si è verificato un errore durante il caricamento dei dati.";
+            Log.Debug("{message}", ex.Message);
+        }
+        finally
+        {
 
+        }
+    }
+
+    private async Task FetchAzioni()
+    {
+        try
+        {
             var uriAzioni = uri + "/azioni?recenti=true";
+            if (!String.IsNullOrWhiteSpace(actionSearchBy))
+            {
+                uriAzioni += $"&searchBy={actionSearchBy}";
+            }
             using var azioniResponse = await AuthedHttp.SendAsync(
-                client,
+                client!,
                 HttpMethod.Get,
                 uriAzioni
             );
             azioniResponse.EnsureSuccessStatusCode();
             azioni = await azioniResponse.Content
                 .ReadFromJsonAsync<AzioneDashDto[]>() ?? [];
-
-            // isLoading = false;
+        }            
+        catch (HttpRequestException ex)
+        {
+            hasFailed = true;
+            errorMessage = $"Errore durante il recupero dei dati: {ex.Message}";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            hasFailed = true;
+            errorMessage = "Accesso alla risorsa non autorizzato";
+        }
+        catch (Exception ex)
+        {
+            hasFailed = true;
+            errorMessage = "Si è verificato un errore durante il caricamento dei dati.";
+            Log.Debug("{message}", ex.Message);
+        }
+    }
+    
+    private async Task CaricaDashboard()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+            await FetchSegnalazioni();
+            await FetchAzioni();
             StateHasChanged();
         }
         catch (HttpRequestException ex)
@@ -184,6 +235,7 @@ else
         finally
         {
             isLoading = false;
+            StateHasChanged();
         }
     }
 
@@ -201,7 +253,7 @@ else
     {
         Nuova = false;
         segnalazioneInviata = true;
-        await CaricaDashboard();
+        await FetchSegnalazioni();
         await Task.Delay(2000);
         segnalazioneInviata = false;
     }

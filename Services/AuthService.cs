@@ -1,4 +1,4 @@
-﻿using clientside_ticketmanutenzione.Dtos;
+﻿using ClassLibraryTicketManutenzione.Dtos;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;

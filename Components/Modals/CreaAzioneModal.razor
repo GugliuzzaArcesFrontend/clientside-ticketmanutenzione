@@ -83,13 +83,13 @@
                 azioneModel.IdSegnalazione = IdSegnalazione;
                 azioneModel.IdStato = 1;
                 azioneModel.DataAzione = DateOnly.FromDateTime(DateTime.Today);
-                Log.Debug("{@dto}", azioneModel);
+                // Log.Debug("{@dto}", azioneModel);
                 using var response = await AuthedHttp.SendAsync(
                     client, HttpMethod.Post, uri, azioneModel
                 );
                 var responseBody = await response.Content.ReadAsStringAsync();
-                Log.Debug("HTTP Status: {StatusCode}", response.StatusCode);
-                Log.Debug("HTTP Response: {ResponseBody}", responseBody);
+                // Log.Debug("HTTP Status: {StatusCode}", response.StatusCode);
+                // Log.Debug("HTTP Response: {ResponseBody}", responseBody);
                 response.EnsureSuccessStatusCode();
                 // if (!response.IsSuccessStatusCode)
                 // {

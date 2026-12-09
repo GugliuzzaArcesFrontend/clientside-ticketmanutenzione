@@ -7,7 +7,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using Serilog;
 
-using clientside_ticketmanutenzione.Dtos;
+using ClassLibraryTicketManutenzione.Dtos;
 using clientside_ticketmanutenzione.Models;
 using clientside_ticketmanutenzione.Services;
 using clientside_ticketmanutenzione.Utilities;
