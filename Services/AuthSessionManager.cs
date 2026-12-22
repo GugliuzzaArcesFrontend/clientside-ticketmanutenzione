@@ -41,6 +41,7 @@ public sealed class AuthSessionManager(IMemoryCache _cache)
     }
 
     public SemaphoreSlim GetRefreshLock(string sessionId)
+        ///<summary>Lock anti concurrency per le richieste di refresh dei token</summary>
     {
         return _refreshLocks.GetOrAdd(
             sessionId,

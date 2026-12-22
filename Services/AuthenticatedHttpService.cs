@@ -4,6 +4,7 @@ using Microsoft.JSInterop;
 
 using clientside_ticketmanutenzione.Handlers;
 
+using Serilog; 
 namespace clientside_ticketmanutenzione.Services;
 
 public class AuthenticatedHttpService(
@@ -75,7 +76,7 @@ public class AuthenticatedHttpService(
             .GetAuthenticationStateAsync();
 
         var sessionId = authState.User.FindFirst("sid")?.Value;
-
+        Log.Debug("Id: {id}",sessionId);
         if (string.IsNullOrWhiteSpace(sessionId))
             throw new UnauthorizedAccessException("Sessione non valida.");
 
@@ -84,7 +85,8 @@ public class AuthenticatedHttpService(
             AuthTokenHandler.SessionIdKey,
             sessionId);
         request.Content = JsonContent.Create(body);
-
+        Log.Debug("Request: {@request}", request);
+        Log.Debug("Headers: {@headers}", request.Headers);
         var response = await client.SendAsync(
             request,
             cancellationToken);
@@ -104,7 +106,7 @@ public class AuthenticatedHttpService(
         }
         catch (JSException)
         {
-            // Implementare gestione errori js
+            //TODO Implementare gestione errori js
         }
 
         navigation.NavigateTo("/login", forceLoad: true);

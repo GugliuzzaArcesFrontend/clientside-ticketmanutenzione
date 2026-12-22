@@ -108,6 +108,7 @@
         catch (HttpRequestException ex)
         {
             Log.Debug("Caso request {@dto}", segnalazioneModel);
+            Log.Debug("{@message}",ex.Message);
             errorMessage = $"Errore durante l'invio dei dati: {ex.Message}";
         }
         catch (UnauthorizedAccessException)

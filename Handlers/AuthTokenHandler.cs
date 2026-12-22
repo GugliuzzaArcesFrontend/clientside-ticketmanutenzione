@@ -127,11 +127,6 @@ public class AuthTokenHandler (AuthSessionManager _sessionManager,IHttpClientFac
         {
             refreshLock.Release();
         }
-    
-
-        return await base.SendAsync(request, cancellationToken);
-
-
     }
 
     private async Task<bool> RefreshSessionAsync(

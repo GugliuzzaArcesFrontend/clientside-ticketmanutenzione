@@ -2,8 +2,10 @@ using clientside_ticketmanutenzione.Components;
 using clientside_ticketmanutenzione.Endpoints;
 using clientside_ticketmanutenzione.Handlers;
 using clientside_ticketmanutenzione.Services;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -23,11 +25,17 @@ try
         .AddInteractiveServerComponents();
     builder.Services.AddMemoryCache();
 
+    //middleware per client http
+    builder.Services.AddTransient<IdempotencyKeyHandler>();
     builder.Services.AddTransient<AuthTokenHandler>();
-    builder.Services.AddHttpClient("apiLogin", client =>
-    {
-        client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"]!);
-    });
+
+
+    builder.Services
+        .AddHttpClient("apiLogin", client =>
+        {
+            client.BaseAddress = new Uri(builder.Configuration["ApiBaseUrl"]!);
+        })
+        .AddHttpMessageHandler<IdempotencyKeyHandler>();
     builder.Services
         .AddHttpClient("api_test1", client =>
         {
@@ -35,7 +43,8 @@ try
                 builder.Configuration["ApiBaseUrl"]!); //impostazione dell'origine api, presa da appsettings
             client.Timeout = TimeSpan.FromSeconds(30); //settaggio del request timeout 408/504
         })
-        .AddHttpMessageHandler<AuthTokenHandler>();
+        .AddHttpMessageHandler<AuthTokenHandler>()
+        .AddHttpMessageHandler<IdempotencyKeyHandler>();
 
     builder.Services
         .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
